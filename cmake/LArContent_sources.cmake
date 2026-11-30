@@ -163,6 +163,7 @@ set(LAR_CONTENT_SRCS
     larpandoracontent/LArThreeDReco/LArHitCreation/TrackHitsBaseTool.cc
     larpandoracontent/LArThreeDReco/LArHitCreation/TransverseTrackHitsBaseTool.cc
     larpandoracontent/LArThreeDReco/LArHitCreation/TwoViewShowerHitsTool.cc
+    larpandoracontent/LArThreeDReco/LArHitSplitting/HitSplittingAlgorithm.cc
     larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/ClearLongitudinalTracksTool.cc
     larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/MatchedEndPointsTool.cc
     larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/ThreeViewLongitudinalTracksAlgorithm.cc
@@ -175,6 +176,9 @@ set(LAR_CONTENT_SRCS
     larpandoracontent/LArThreeDReco/LArPfoRecovery/ParticleRecoveryAlgorithm.cc
     larpandoracontent/LArThreeDReco/LArPfoRecovery/TrackRecoveryAlgorithm.cc
     larpandoracontent/LArThreeDReco/LArPfoRecovery/VertexBasedPfoRecoveryAlgorithm.cc
+    larpandoracontent/LArThreeDReco/LArPfoStitching/PfoStitchingAlgorithm.cc
+    larpandoracontent/LArThreeDReco/LArPfoStitching/StitchingBaseTool.cc
+    larpandoracontent/LArThreeDReco/LArPfoStitching/StitchingCosmicRayMergingTool.cc
     larpandoracontent/LArThreeDReco/LArShowerFragments/ClearRemnantsTool.cc
     larpandoracontent/LArThreeDReco/LArShowerFragments/ConnectedRemnantsTool.cc
     larpandoracontent/LArThreeDReco/LArShowerFragments/MopUpRemnantsTool.cc
@@ -205,9 +209,6 @@ set(LAR_CONTENT_SRCS
     larpandoracontent/LArThreeDReco/LArTwoViewMatching/TwoViewSimpleTracksTool.cc
     larpandoracontent/LArThreeDReco/LArTwoViewMatching/TwoViewThreeDKinkTool.cc
     larpandoracontent/LArThreeDReco/LArTwoViewMatching/TwoViewTransverseTracksAlgorithm.cc
-    larpandoracontent/LArThreeDReco/LArPfoStitching/StitchingBaseTool.cc
-    larpandoracontent/LArThreeDReco/LArPfoStitching/StitchingCosmicRayMergingTool.cc
-    larpandoracontent/LArThreeDReco/LArPfoStitching/PfoStitchingAlgorithm.cc
     larpandoracontent/LArTrackShowerId/BranchGrowingAlgorithm.cc
     larpandoracontent/LArTrackShowerId/ClusterCharacterisationBaseAlgorithm.cc
     larpandoracontent/LArTrackShowerId/CutClusterCharacterisationAlgorithm.cc
