@@ -48,6 +48,7 @@ StatusCode HitSplittingAlgorithm::Run()
         {
             const MCParticleWeightMap &weightMap(pCaloHit->GetMCParticleWeightMap());
 
+            // Make sure that it has multiple contributions
             if (weightMap.size() < 2)
                 continue;
 
@@ -63,11 +64,15 @@ StatusCode HitSplittingAlgorithm::Run()
             const float dominantWeight(mcParticleWeightVector.front().second);
             if (dominantWeight >= m_minWeightForSoleOwnership) { continue; }
 
+            std::cout << "-------------------------------" << std::endl;
+            std::cout << "Hit energy before: " << pCaloHit->GetElectromagneticEnergy() << std::endl;
+
             // Create new hits from 'significant' contributions
             float energyToRemove(0.f);
             for (unsigned int i = 0; i < mcParticleWeightVector.size(); ++i)
             {
-                if (mcParticleWeightVector.at(i).second < m_minWeightForNewHit)
+                const float weight(mcParticleWeightVector.at(i).second);
+                if (weight < m_minWeightForNewHit)
                     break;
 
                 // Create metadata for new hit
@@ -82,12 +87,15 @@ StatusCode HitSplittingAlgorithm::Run()
                 const CaloHit *pNewCaloHit(nullptr);
                 PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::Create(*this, parameters, pNewCaloHit));
                 newCaloHits.emplace_back(pNewCaloHit);
+                std::cout << "------- New hit energy: " << pNewCaloHit->GetElectromagneticEnergy() << std::endl;
             }
 
             // Modify charge of original hit
             PandoraContentApi::CaloHit::Metadata metadata;
             metadata.m_electromagneticEnergy = pCaloHit->GetElectromagneticEnergy() - energyToRemove;
             PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::AlterMetadata(*this, pCaloHit, metadata));
+
+            std::cout << "Hit energy after: " << pCaloHit->GetElectromagneticEnergy() << std::endl;
 
             dominantHits.push_back(pCaloHit);
         }
