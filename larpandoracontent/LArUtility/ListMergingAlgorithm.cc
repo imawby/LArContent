@@ -49,6 +49,39 @@ StatusCode ListMergingAlgorithm::Run()
         }
     }
 
+    // // CaloHit list merging
+    // if (m_sourceCaloHitListNames.size() != m_targetCaloHitListNames.size())
+    //     return STATUS_CODE_FAILURE;
+
+    // for (unsigned int iIndex = 0, iIndexEnd = m_sourceCaloHitListNames.size(); iIndex < iIndexEnd; ++iIndex)
+    // {
+    //     const std::string &sourceListName(m_sourceCaloHitListNames.at(iIndex));
+    //     const std::string &targetListName(m_targetCaloHitListNames.at(iIndex));
+
+    //     const StatusCode statusCode(PandoraContentApi::SaveList<CaloHit>(*this, sourceListName, targetListName));
+
+    //     if (STATUS_CODE_SUCCESS != statusCode)
+    //     {
+    //         if (STATUS_CODE_NOT_FOUND == statusCode)
+    //         {
+    //             if (this->GetPandora().GetSettings()->ShouldDisplayAlgorithmInfo())
+    //                 std::cout << "ListMergingAlgorithm: CaloHit list not found, source: " << sourceListName
+    //                           << ", target: " << targetListName << std::endl;
+    //         }
+    //         else if (STATUS_CODE_NOT_INITIALIZED == statusCode)
+    //         {
+    //             if (this->GetPandora().GetSettings()->ShouldDisplayAlgorithmInfo())
+    //                 std::cout << "ListMergingAlgorithm: no CaloHits to move, source: " << sourceListName << ", target: " << targetListName << std::endl;
+    //         }
+    //         else
+    //         {
+    //             std::cout << "ListMergingAlgorithm: error in CaloHit merging, source: " << sourceListName << ", target: " << targetListName
+    //                       << std::endl;
+    //             return statusCode;
+    //         }
+    //     }
+    // }
+
     // Cluster list merging
     if (m_sourceClusterListNames.size() != m_targetClusterListNames.size())
         return STATUS_CODE_FAILURE;
@@ -125,6 +158,12 @@ StatusCode ListMergingAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
 
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=,
         XmlHelper::ReadVectorOfValues(xmlHandle, "TargetVertexListNames", m_targetVertexListNames));
+
+    PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=,
+        XmlHelper::ReadVectorOfValues(xmlHandle, "SourceCaloHitListNames", m_sourceCaloHitListNames));
+
+    PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=,
+        XmlHelper::ReadVectorOfValues(xmlHandle, "TargetCaloHitListNames", m_targetCaloHitListNames));
 
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=,
         XmlHelper::ReadVectorOfValues(xmlHandle, "SourceClusterListNames", m_sourceClusterListNames));

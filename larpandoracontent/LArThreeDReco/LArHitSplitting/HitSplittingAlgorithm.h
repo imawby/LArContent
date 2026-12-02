@@ -31,6 +31,15 @@ private:
     pandora::StatusCode CollectNuVertex(const pandora::HitType hitType, pandora::CartesianVector &nuVertex2D);
     pandora::StatusCode CollectVertexHits(const pandora::HitType hitType, const pandora::CartesianVector &nuVertex2D, pandora::CaloHitVector &vertexHits);
 
+    void GetThreeDHits(pandora::CaloHitVector &caloHits3D);
+    void GetThreeDHit(const pandora::CaloHit *const pCaloHit, const pandora::CaloHitVector &caloHits3D, const pandora::CaloHit *&pAssociatedCaloHit3D);
+    void FillPfoToHitMap(const pandora::HitType hitType, std::map<const pandora::ParticleFlowObject *, pandora::CaloHitList> &pfoToHitMap);
+    void RemoveHitsFromPfo(const pandora::CaloHit *const pCaloHit2D, const pandora::CaloHit *const pCaloHit3D, 
+        std::map<const pandora::ParticleFlowObject *, pandora::CaloHitList> &pfoToHitMap);
+    std::string GetThreeDClusterListName(const pandora::CaloHit *const pCaloHit3D);
+    void CreateTwoDHit(const pandora::MCParticle *const pMC,const pandora::CaloHit *const pBaseCaloHit2D, const float hitCharge, const pandora::CaloHit *&pNewCaloHit2D);
+    void CreateThreeDHit(const pandora::CaloHit *const pCaloHit2D, const pandora::CaloHit *const pBaseCaloHit3D, const pandora::CaloHit *&pNewCaloHit3D);
+
     std::string m_caloHitListNameU;
     std::string m_caloHitListNameV;
     std::string m_caloHitListNameW;

@@ -163,6 +163,7 @@ set(LAR_CONTENT_SRCS
     larpandoracontent/LArThreeDReco/LArHitCreation/TrackHitsBaseTool.cc
     larpandoracontent/LArThreeDReco/LArHitCreation/TransverseTrackHitsBaseTool.cc
     larpandoracontent/LArThreeDReco/LArHitCreation/TwoViewShowerHitsTool.cc
+    larpandoracontent/LArThreeDReco/LArHitSplitting/CheatingSplitHitClusteringAlgorithm.cc
     larpandoracontent/LArThreeDReco/LArHitSplitting/HitSplittingAlgorithm.cc
     larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/ClearLongitudinalTracksTool.cc
     larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/MatchedEndPointsTool.cc

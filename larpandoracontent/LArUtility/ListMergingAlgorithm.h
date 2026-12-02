@@ -25,6 +25,9 @@ private:
     pandora::StringVector m_sourceVertexListNames; ///< The source vertex list names
     pandora::StringVector m_targetVertexListNames; ///< The target vertex list names
 
+    pandora::StringVector m_sourceCaloHitListNames; ///< The source CaloHit list names
+    pandora::StringVector m_targetCaloHitListNames; ///< The target CaloHit list names
+
     pandora::StringVector m_sourceClusterListNames; ///< The source cluster list names
     pandora::StringVector m_targetClusterListNames; ///< The target cluster list names
 

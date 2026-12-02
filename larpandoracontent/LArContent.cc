@@ -127,6 +127,7 @@
 #include "larpandoracontent/LArThreeDReco/LArHitCreation/ThreeViewShowerHitsTool.h"
 #include "larpandoracontent/LArThreeDReco/LArHitCreation/TwoViewShowerHitsTool.h"
 
+#include "larpandoracontent/LArThreeDReco/LArHitSplitting/CheatingSplitHitClusteringAlgorithm.h"
 #include "larpandoracontent/LArThreeDReco/LArHitSplitting/HitSplittingAlgorithm.h"
 #include "larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/ClearLongitudinalTracksTool.h"
 #include "larpandoracontent/LArThreeDReco/LArLongitudinalTrackMatching/MatchedEndPointsTool.h"
@@ -246,6 +247,7 @@
 
 // clang-format off
 #define LAR_ALGORITHM_LIST(d)                                                                                                   \
+    d("LArCheatingSplitHitClustering",       CheatingSplitHitClusteringAlgorithm)                                               \
     d("LArHitSplitting",                     HitSplittingAlgorithm)                                                             \
     d("LArValidation",                          ValidationAlgorithm)                                                            \
     d("LArElectronInitialRegionRefinement",     ElectronInitialRegionRefinementAlgorithm)                                       \
