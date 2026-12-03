@@ -122,13 +122,11 @@ StatusCode HitSplittingAlgorithm::Run()
                 {
                     const CaloHit *pNewCaloHit3D(nullptr);
                     this->CreateThreeDHit(pNewCaloHit2D, pAssociatedCaloHit3D, pNewCaloHit3D);
-                    const CaloHit *const jam2d(static_cast<const CaloHit *>(pNewCaloHit3D->GetParentAddress()));
-                    std::cout << "jam2d " << jam2d << std::endl;
                     newCaloHits3D.emplace_back(pNewCaloHit3D);
                 }
             }
 
-            // Modify original hit
+            // Modify original 2D hits
             PandoraContentApi::CaloHit::Metadata metadata;
             metadata.m_electromagneticEnergy = totalEnergy - energyToRemove;
             metadata.m_mcParticleWeightMap = MCParticleWeightMap();
@@ -140,12 +138,20 @@ StatusCode HitSplittingAlgorithm::Run()
                 const float newWeight = (weight * totalEnergy) / (totalEnergy - energyToRemove);
                 metadata.m_mcParticleWeightMap[pMC] = newWeight;
             }
-            std::cout << "pCaloHit before: " << pCaloHit << std::endl;
             PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::AlterMetadata(*this, pCaloHit, metadata));
-            std::cout << "pCaloHit after: " << pCaloHit << std::endl;
-            std::cout << "------- OG hit energy: " << pCaloHit->GetElectromagneticEnergy() << std::endl;
+
+            LArCaloHit *const pLArCaloHit{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pCaloHit))};
+            if (!pLArCaloHit) { throw StatusCodeException(STATUS_CODE_FAILURE); }
+            pLArCaloHit->SetIsSplit(true);
             newCaloHits2D.emplace_back(pCaloHit);
-            if (pAssociatedCaloHit3D) { newCaloHits3D.emplace_back(pAssociatedCaloHit3D); }
+
+            // Modify original 3D hit
+            if (pAssociatedCaloHit3D)
+            {
+                newCaloHits3D.emplace_back(pAssociatedCaloHit3D);
+            }
+
+            std::cout << "------- OG hit energy: " << pCaloHit->GetElectromagneticEnergy() << std::endl;
         }
 
         if (!newCaloHits2D.empty())
@@ -165,37 +171,37 @@ StatusCode HitSplittingAlgorithm::Run()
 
 void HitSplittingAlgorithm::CreateTwoDHit(const MCParticle *const pMC, const CaloHit *const pBaseCaloHit2D, const float hitCharge, const CaloHit *&pNewCaloHit2D)
 {
+    pNewCaloHit2D = nullptr;
+
     const LArCaloHit *const pLArCaloHit(dynamic_cast<const LArCaloHit *>(pBaseCaloHit2D));
     if (!pLArCaloHit) { throw StatusCodeException(STATUS_CODE_FAILURE); }
 
     // Create metadata for new hit
     LArHitParameters parameters;
     pLArCaloHit->FillParameters(parameters);
-    //metadata.m_pParentAddress = nullptr; (need to add this to the SDK)
+    parameters.m_pParentAddress = nullptr;
     parameters.m_electromagneticEnergy = hitCharge;
-    // parameters.m_mcParticleWeightMap = MCParticleWeightMap();
-    // parameters.m_mcParticleWeightMap[pContributer] = 1.f;
+    parameters.m_isSplit = true;
 
-    PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::Create(*this, parameters, pNewCaloHit2D));
-
-    // Annoying hack, need to modify the parameters object in the SDK
+    PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::Create(*this, parameters, pNewCaloHit2D, m_larHitFactory));
+    
     PandoraContentApi::CaloHit::Metadata metadata;
     metadata.m_mcParticleWeightMap = MCParticleWeightMap();
     metadata.m_mcParticleWeightMap[pMC] = 1.f;
-    PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::AlterMetadata(*this, pNewCaloHit2D, metadata));
-    std::cout << "------- New hit energy: " << pNewCaloHit2D->GetElectromagneticEnergy() << std::endl;
+    PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::AlterMetadata(*this, pNewCaloHit2D, metadata)); 
+    std::cout << "------- New hit energy: " << pNewCaloHit2D->GetElectromagneticEnergy() << std::endl;    
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 void HitSplittingAlgorithm::CreateThreeDHit(const CaloHit *const pCaloHit2D, const CaloHit *const pBaseCaloHit3D, const CaloHit *&pNewCaloHit3D)
 {
+    pNewCaloHit3D = nullptr;
+
     PandoraContentApi::CaloHit::Parameters parameters;
     parameters.m_positionVector = pBaseCaloHit3D->GetPositionVector();
     parameters.m_hitType = TPC_3D;
     parameters.m_pParentAddress = static_cast<const void *>(pCaloHit2D);
-
-    // TODO Check these parameters, especially new cell dimensions
     parameters.m_cellThickness = pCaloHit2D->GetCellThickness();
     parameters.m_cellGeometry = RECTANGULAR;
     parameters.m_cellSize0 = pCaloHit2D->GetCellLengthScale();
@@ -213,6 +219,7 @@ void HitSplittingAlgorithm::CreateThreeDHit(const CaloHit *const pCaloHit2D, con
     parameters.m_hitRegion = pCaloHit2D->GetHitRegion();
     parameters.m_layer = pCaloHit2D->GetLayer();
     parameters.m_isInOuterSamplingLayer = pCaloHit2D->IsInOuterSamplingLayer();
+
     PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::Create(*this, parameters, pNewCaloHit3D));
 }
 

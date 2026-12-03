@@ -777,6 +777,7 @@ StatusCode MasterAlgorithm::Copy(const Pandora *const pPandora, const MCParticle
 
 StatusCode MasterAlgorithm::Recreate(const PfoList &inputPfoList, PfoList &newPfoList) const
 {
+
     if (inputPfoList.empty())
         return STATUS_CODE_SUCCESS;
 
@@ -818,6 +819,8 @@ StatusCode MasterAlgorithm::Recreate(const PfoList &inputPfoList, PfoList &newPf
         PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::ReplaceCurrentList<ParticleFlowObject>(*this, m_recreatedPfoListName));
     }
 
+std::cout << "BBBB" << std::endl;
+
     return STATUS_CODE_SUCCESS;
 }
 
@@ -825,46 +828,101 @@ StatusCode MasterAlgorithm::Recreate(const PfoList &inputPfoList, PfoList &newPf
 
 StatusCode MasterAlgorithm::Recreate(const ParticleFlowObject *const pInputPfo, const ParticleFlowObject *const pNewParentPfo, PfoList &newPfoList) const
 {
-    ClusterList inputClusterList2D, inputClusterList3D, newClusterList;
-    LArPfoHelper::GetTwoDClusterList(pInputPfo, inputClusterList2D);
-    LArPfoHelper::GetThreeDClusterList(pInputPfo, inputClusterList3D);
+    ClusterList workerClusterList2D, workerClusterList3D, masterClusterList;
+    LArPfoHelper::GetTwoDClusterList(pInputPfo, workerClusterList2D);
+    LArPfoHelper::GetThreeDClusterList(pInputPfo, workerClusterList3D);
 
-    for (const Cluster *const pInputCluster : inputClusterList2D)
+    std::map<const CaloHit *, const CaloHit *> splitWorkerToMasterHits2D;
+
+    for (const Cluster *const pWorkerCluster : workerClusterList2D)
     {
-        CaloHitList inputCaloHitList, newCaloHitList, newIsolatedCaloHitList;
-        pInputCluster->GetOrderedCaloHitList().FillCaloHitList(inputCaloHitList);
+        CaloHitList workerCaloHitList, masterCaloHitList, masterIsolatedCaloHitList;
+        pWorkerCluster->GetOrderedCaloHitList().FillCaloHitList(workerCaloHitList);
 
-        for (const CaloHit *const pInputCaloHit : inputCaloHitList)
-            newCaloHitList.push_back(static_cast<const CaloHit *>(pInputCaloHit->GetParentAddress()));
+        for (const CaloHit *const pWorkerCaloHit : workerCaloHitList)
+        {
+            LArCaloHit *const pWorkerLArCaloHit{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pWorkerCaloHit))};
+            if (!pWorkerLArCaloHit)
+                throw StatusCodeException(STATUS_CODE_NOT_FOUND);
 
-        for (const CaloHit *const pInputCaloHit : pInputCluster->GetIsolatedCaloHitList())
-            newIsolatedCaloHitList.push_back(static_cast<const CaloHit *>(pInputCaloHit->GetParentAddress()));
+            if (pWorkerLArCaloHit->IsSplit())
+            {
+                const CaloHit *const pMasterCaloHit(this->CreateSplitCaloHit(pWorkerCaloHit));
+                splitWorkerToMasterHits2D.insert(std::make_pair(pWorkerCaloHit, pMasterCaloHit));
+                masterCaloHitList.push_back(pMasterCaloHit);
+            }
+            else
+            {
+                const CaloHit *const pMasterCaloHit(static_cast<const CaloHit *>(pWorkerCaloHit->GetParentAddress()));
+                this->CopyWorkerHitsBackToMaster(pMasterCaloHit, pWorkerCaloHit);
+                masterCaloHitList.push_back(pMasterCaloHit);
+            }
+        }
 
-        if (!newCaloHitList.empty())
-            newClusterList.push_back(this->CreateCluster(pInputCluster, newCaloHitList, newIsolatedCaloHitList));
+        for (const CaloHit *const pWorkerCaloHit : pWorkerCluster->GetIsolatedCaloHitList())
+        {
+            LArCaloHit *const pWorkerLArCaloHit{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pWorkerCaloHit))};
+            if (!pWorkerLArCaloHit)
+                throw StatusCodeException(STATUS_CODE_NOT_FOUND);
+
+            if (pWorkerLArCaloHit->IsSplit())
+            {
+                const CaloHit *const pMasterCaloHit(this->CreateSplitCaloHit(pWorkerCaloHit));
+                splitWorkerToMasterHits2D.insert(std::make_pair(pWorkerCaloHit, pMasterCaloHit));
+                masterIsolatedCaloHitList.push_back(pMasterCaloHit);
+            }                
+            else
+            {
+                const CaloHit *const pMasterCaloHit(static_cast<const CaloHit *>(pWorkerCaloHit->GetParentAddress()));
+                this->CopyWorkerHitsBackToMaster(pMasterCaloHit, pWorkerCaloHit);
+                masterIsolatedCaloHitList.push_back(pMasterCaloHit);
+            }
+        }
+
+        if (!masterCaloHitList.empty())
+            masterClusterList.push_back(this->CreateCluster(pWorkerCluster, masterCaloHitList, masterIsolatedCaloHitList));
     }
 
-    for (const Cluster *const pInputCluster : inputClusterList3D)
+    for (const Cluster *const pWorkerCluster : workerClusterList3D)
     {
-        CaloHitList inputCaloHitList, newCaloHitList, newIsolatedCaloHitList;
-        pInputCluster->GetOrderedCaloHitList().FillCaloHitList(inputCaloHitList);
+        CaloHitList workerCaloHitList, masterCaloHitList, masterIsolatedCaloHitList;
+        pWorkerCluster->GetOrderedCaloHitList().FillCaloHitList(workerCaloHitList);
 
-        for (const CaloHit *const pInputCaloHit : inputCaloHitList)
+        for (const CaloHit *const pWorkerCaloHit : workerCaloHitList)
         {
-            const CaloHit *const pWorkerParentCaloHit(static_cast<const CaloHit *>(pInputCaloHit->GetParentAddress()));
-            const CaloHit *const pMasterParentCaloHit(static_cast<const CaloHit *>(pWorkerParentCaloHit->GetParentAddress()));
-            newCaloHitList.push_back(this->CreateCaloHit(pInputCaloHit, pMasterParentCaloHit));
+            const CaloHit *const pWorkerParentCaloHit(static_cast<const CaloHit *>(pWorkerCaloHit->GetParentAddress()));
+            
+            LArCaloHit *const pWorkerParentLArCaloHit{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pWorkerParentCaloHit))};
+            if (!pWorkerParentLArCaloHit)
+                throw StatusCodeException(STATUS_CODE_NOT_FOUND);
+
+            if (pWorkerParentLArCaloHit->IsSplit())
+            {
+                const auto hitIter(splitWorkerToMasterHits2D.find(pWorkerParentCaloHit));
+                if (hitIter == splitWorkerToMasterHits2D.end())
+                {
+                    std::cout << "oh no!" << std::endl;
+                    throw StatusCodeException(STATUS_CODE_FAILURE);
+                }
+                const CaloHit *const pMasterParentCaloHit(hitIter->second);
+                masterCaloHitList.push_back(this->CreateCaloHit(pWorkerCaloHit, pMasterParentCaloHit));
+            }
+            else
+            {
+                const CaloHit *const pMasterParentCaloHit(static_cast<const CaloHit *>(pWorkerParentCaloHit->GetParentAddress()));
+                masterCaloHitList.push_back(this->CreateCaloHit(pWorkerCaloHit, pMasterParentCaloHit));
+            }
         }
 
-        for (const CaloHit *const pInputCaloHit : pInputCluster->GetIsolatedCaloHitList())
+        for (const CaloHit *const pWorkerCaloHit : pWorkerCluster->GetIsolatedCaloHitList())
         {
-            const CaloHit *const pWorkerParentCaloHit(static_cast<const CaloHit *>(pInputCaloHit->GetParentAddress()));
+            const CaloHit *const pWorkerParentCaloHit(static_cast<const CaloHit *>(pWorkerCaloHit->GetParentAddress()));
             const CaloHit *const pMasterParentCaloHit(static_cast<const CaloHit *>(pWorkerParentCaloHit->GetParentAddress()));
-            newIsolatedCaloHitList.push_back(this->CreateCaloHit(pInputCaloHit, pMasterParentCaloHit));
+            masterIsolatedCaloHitList.push_back(this->CreateCaloHit(pWorkerCaloHit, pMasterParentCaloHit));
         }
 
-        if (!newCaloHitList.empty())
-            newClusterList.push_back(this->CreateCluster(pInputCluster, newCaloHitList, newIsolatedCaloHitList));
+        if (!masterCaloHitList.empty())
+            masterClusterList.push_back(this->CreateCluster(pWorkerCluster, masterCaloHitList, masterIsolatedCaloHitList));
     }
 
     VertexList newVertexList;
@@ -872,7 +930,7 @@ StatusCode MasterAlgorithm::Recreate(const ParticleFlowObject *const pInputPfo, 
     for (const Vertex *const pInputVertex : pInputPfo->GetVertexList())
         newVertexList.push_back(this->CreateVertex(pInputVertex));
 
-    const ParticleFlowObject *const pNewPfo(this->CreatePfo(pInputPfo, newClusterList, newVertexList));
+    const ParticleFlowObject *const pNewPfo(this->CreatePfo(pInputPfo, masterClusterList, newVertexList));
     newPfoList.push_back(pNewPfo);
 
     if (pNewParentPfo)
@@ -880,6 +938,21 @@ StatusCode MasterAlgorithm::Recreate(const ParticleFlowObject *const pInputPfo, 
 
     for (const ParticleFlowObject *const pInputDaughterPfo : pInputPfo->GetDaughterPfoList())
         this->Recreate(pInputDaughterPfo, pNewPfo, newPfoList);
+
+    return STATUS_CODE_SUCCESS;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+
+StatusCode MasterAlgorithm::CopyWorkerHitsBackToMaster(const CaloHit *const pMasterCaloHit, const CaloHit *const pWorkerCaloHit) const
+{
+    LArCaloHit *const pLArMaster{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pMasterCaloHit))};
+    LArCaloHit *const pLArWorker{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pWorkerCaloHit))};
+            
+    if (!pLArMaster || !pLArWorker)
+        throw StatusCodeException(STATUS_CODE_NOT_FOUND);
+
+    pLArMaster->SetIsSplit(pLArWorker->IsSplit());
 
     return STATUS_CODE_SUCCESS;
 }
@@ -919,6 +992,30 @@ const CaloHit *MasterAlgorithm::CreateCaloHit(const CaloHit *const pInputCaloHit
     PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::AlterMetadata(*this, pNewCaloHit, metadata));
 
     return pNewCaloHit;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+
+const CaloHit *MasterAlgorithm::CreateSplitCaloHit(const CaloHit *const pBaseCaloHit2D) const
+{
+    const LArCaloHit *const pLArCaloHit(dynamic_cast<const LArCaloHit *>(pBaseCaloHit2D));
+    if (!pLArCaloHit) { throw StatusCodeException(STATUS_CODE_FAILURE); }
+
+    // Create metadata for new hit
+    LArHitParameters parameters;
+    pLArCaloHit->FillParameters(parameters);
+    parameters.m_pParentAddress = nullptr;
+    parameters.m_electromagneticEnergy = pBaseCaloHit2D->GetElectromagneticEnergy();
+    parameters.m_isSplit = true;
+
+    const CaloHit *pNewCaloHit2D(nullptr);
+    PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::Create(*this, parameters, pNewCaloHit2D, m_larHitFactory));
+    
+    PandoraContentApi::CaloHit::Metadata metadata;
+    metadata.m_mcParticleWeightMap = pBaseCaloHit2D->GetMCParticleWeightMap();
+    PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CaloHit::AlterMetadata(*this, pNewCaloHit2D, metadata)); 
+
+    return pNewCaloHit2D;
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------

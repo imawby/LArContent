@@ -31,6 +31,7 @@ public:
     pandora::InputFloat m_startTime;        ///< The start time of the optical hit
     pandora::FloatVector m_hitScores;       ///< Hit scores
     pandora::StringVector m_hitScoreLabels; ///< Labels for the hit scores
+    pandora::InputBool m_isSplit;
 };
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -104,6 +105,8 @@ public:
      */
     float GetShowerProbability() const;
 
+    bool IsSplit() const;
+
     /**
      *  @brief  Set the probability that the hit is track-like
      *
@@ -118,6 +121,8 @@ public:
      */
     void SetShowerProbability(const float probability);
 
+    void SetIsSplit(const bool isSplit);
+
 private:
     unsigned int m_larTPCVolumeId;          ///< The lar tpc volume id
     unsigned int m_daughterVolumeId;        ///< The daughter volume id
@@ -126,6 +131,7 @@ private:
     pandora::StringVector m_hitScoreLabels; ///< Labels for the hit scores
     pandora::InputFloat m_pTrack;           ///< The probability that the hit is track-like
     pandora::InputFloat m_pShower;          ///< The probability that the hit is shower-like
+    bool m_isSplit;            ///< Whether the hit has been split
 };
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -226,7 +232,8 @@ inline LArCaloHit::LArCaloHit(const LArHitParameters &parameters) :
     m_daughterVolumeId(parameters.m_daughterVolumeId.IsInitialized() ? parameters.m_daughterVolumeId.Get() : 0),
     m_channelId(parameters.m_channelId.IsInitialized() ? parameters.m_channelId.Get() : 0),
     m_hitScores(parameters.m_hitScores),
-    m_hitScoreLabels(parameters.m_hitScoreLabels)
+    m_hitScoreLabels(parameters.m_hitScoreLabels),
+    m_isSplit(parameters.m_isSplit.IsInitialized() ? parameters.m_isSplit.Get() : false)
 {
 }
 
@@ -267,6 +274,13 @@ inline const pandora::StringVector &LArCaloHit::GetHitScoreLabels() const
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
+inline bool LArCaloHit::IsSplit() const
+{
+    return m_isSplit;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+
 inline void LArCaloHit::FillParameters(LArHitParameters &parameters) const
 {
     parameters.m_cellGeometry = this->GetCellGeometry();
@@ -295,6 +309,7 @@ inline void LArCaloHit::FillParameters(LArHitParameters &parameters) const
     parameters.m_channelId = this->GetChannelId();
     parameters.m_hitScores = this->GetHitScores();
     parameters.m_hitScoreLabels = this->GetHitScoreLabels();
+    parameters.m_isSplit = this->IsSplit();
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -329,6 +344,13 @@ inline void LArCaloHit::SetShowerProbability(const float probability)
         m_pShower = probability;
     else
         throw pandora::StatusCodeException(pandora::STATUS_CODE_INVALID_PARAMETER);
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+
+inline void LArCaloHit::SetIsSplit(const bool isSplit)
+{
+    m_isSplit = isSplit;
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------

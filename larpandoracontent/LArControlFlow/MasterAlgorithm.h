@@ -219,6 +219,14 @@ protected:
     pandora::StatusCode Recreate(const pandora::PfoList &inputPfoList, pandora::PfoList &newPfoList) const;
 
     /**
+     *  @brief  Copy any LArCaloHit parameters set in the worker instance to the master instance
+     *
+     *  @param  pMasterCaloHit the address of the CaloHit in the master pandora instance
+     *  @param  pWorkerCaloHit the address of the CaloHit in the worker pandora instance
+     */    
+    pandora::StatusCode CopyWorkerHitsBackToMaster(const pandora::CaloHit *const pMasterCaloHit, const pandora::CaloHit *const pWorkerCaloHit) const;
+
+    /**
      *  @brief  Recreate a specified pfo in the current pandora instance
      *
      *  @param  pInputPfo the input pfo
@@ -237,6 +245,8 @@ protected:
      *  @return the address of the new calo hit
      */
     const pandora::CaloHit *CreateCaloHit(const pandora::CaloHit *const pInputCaloHit, const pandora::CaloHit *const pParentCaloHit) const;
+
+    const pandora::CaloHit *CreateSplitCaloHit(const pandora::CaloHit *const pBaseCaloHit2D) const;
 
     /**
      *  @brief  Create a new cluster in the current pandora instance, based upon the provided input cluster
